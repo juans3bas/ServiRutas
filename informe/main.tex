@@ -1,0 +1,913 @@
+\documentclass[11pt,a4paper]{report}
+
+% ===================== PAQUETES =====================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage[a4paper,margin=2.5cm,headheight=15pt]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{listings}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\usepackage{caption}
+\usepackage{microtype}
+
+\decimalpoint
+
+% ===================== COLORES =====================
+\definecolor{primario}{HTML}{0F2344}
+\definecolor{exito}{HTML}{1A8754}
+\definecolor{grisclaro}{HTML}{F3F6FA}
+\definecolor{codebg}{HTML}{F7F7F7}
+
+% ===================== HIPERVINCULOS =====================
+\hypersetup{
+    colorlinks=true,
+    linkcolor=primario,
+    citecolor=primario,
+    urlcolor=primario,
+    pdftitle={Informe Técnico - ServiRutas Colombia S.A.S.},
+    pdfauthor={Juan Sebastian Vasquez Ortiz}
+}
+
+% ===================== ENCABEZADOS =====================
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyhead[L]{\small ServiRutas}
+\fancyhead[R]{\small \leftmark}
+\fancyfoot[C]{\thepage}
+
+% ===================== LISTINGS (CODIGO JAVA) =====================
+\lstdefinestyle{javastyle}{
+    backgroundcolor=\color{codebg},
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color{primario}\bfseries,
+    commentstyle=\color{gray}\itshape,
+    stringstyle=\color{exito},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    frame=single,
+    rulecolor=\color{gray!40},
+    breaklines=true,
+    showstringspaces=false,
+    tabsize=4,
+    language=Java
+}
+\lstset{style=javastyle}
+
+% ===================== TITULO =====================
+\title{
+    \vspace{-2cm}
+    {\Large Universidad Distrital Francisco José de Caldas}\\[0.3cm]
+    {\large Programación Avanzada --- 2026-3}\\[1.5cm]
+    \rule{\linewidth}{0.5pt}\\[0.4cm]
+    {\LARGE \textbf{ServiRutas Colombia S.A.S.}}\\[0.2cm]
+    {\Large Sistema de Gestión Logística --- Informe Técnico}\\[0.4cm]
+    \rule{\linewidth}{0.5pt}
+}
+\author{
+    Juan Sebastian Vasquez Ortiz --- 20242020285 \and
+    Juan Jose Zúñiga Murcia --- 20251020043
+}
+\date{Diciembre de 2026}
+
+\begin{document}
+\shorthandoff{"}
+\sloppy
+
+\maketitle
+\thispagestyle{empty}
+
+\begin{abstract}
+\noindent
+Este documento describe el funcionamiento interno del sistema
+\textbf{ServiRutas}, una aplicación de escritorio en Java para la gestión
+logística de una empresa de mensajería. El informe profundiza en las
+clases que componen el programa --- sus atributos, métodos y
+responsabilidades ---, en las funcionalidades que ofrece a cada tipo de
+usuario, y presenta un recorrido de casos de uso respaldado con capturas
+de pantalla reales de la aplicación en ejecución.
+\end{abstract}
+
+\tableofcontents
+\clearpage
+
+% =====================================================================
+\chapter{Introducción}
+% =====================================================================
+
+\textbf{ServiRutas Colombia S.A.S.} es un sistema de escritorio que
+gestiona el ciclo completo de un envío de paquetería: cotización con
+desglose detallado, solicitud por parte del cliente, asignación a un
+repartidor y a un vehículo con capacidad verificada automáticamente,
+hasta tres intentos de entrega, y --- en caso de que los tres fallen ---
+dos alternativas para el cliente (reenvío pagando un cargo con descuento,
+o recogida personal en bodega).
+
+El sistema contempla tres roles con su propio panel, más un módulo
+público sin necesidad de inicio de sesión:
+
+\begin{itemize}[leftmargin=1.5cm]
+    \item \textbf{Administrador}: dashboard operativo, gestión de
+    guías, flota de vehículos, manifiestos de carga, reenvíos, bodega,
+    repartidores y parámetros de tarifas.
+    \item \textbf{Cliente}: cotiza y solicita envíos, hace seguimiento,
+    y decide qué hacer si su paquete agota los 3 intentos de entrega.
+    \item \textbf{Repartidor}: visualiza sus entregas asignadas,
+    confirma entregas y reporta novedades.
+    \item \textbf{Rastreo público}: cualquier persona consulta el
+    estado y la trazabilidad completa de una guía sin autenticarse.
+\end{itemize}
+
+El programa está escrito en Java puro (Swing para la interfaz), organizado
+en los paquetes \texttt{model}, \texttt{service}, \texttt{repository},
+\texttt{persistence}, \texttt{controller}, \texttt{validation},
+\texttt{patterns.strategy}, \texttt{patterns.state} y \texttt{ui}.
+
+% =====================================================================
+\chapter{Clases del sistema}
+% =====================================================================
+
+Esta sección describe cada clase del programa: qué representa, qué
+atributos guarda y qué hacen sus métodos principales.
+
+\section{Paquete \texttt{model}}
+
+\subsection*{\texttt{Usuario} (abstracta)}
+Clase base de todo usuario del sistema. Guarda \texttt{id},
+\texttt{nombreCompleto}, \texttt{correo} y \texttt{password}, con sus
+respectivos \textit{getters/setters}, y declara el método abstracto
+\texttt{getRol()} que cada subclase debe implementar para identificarse
+(\texttt{ADMINISTRADOR}, \texttt{CLIENTE} o \texttt{REPARTIDOR}).
+
+\subsection*{\texttt{Administrador}, \texttt{Cliente}, \texttt{Repartidor}}
+Heredan de \texttt{Usuario}. \texttt{Administrador} no añade atributos
+propios (solo identifica el rol). \texttt{Cliente} agrega
+\texttt{telefono}, \texttt{direccionPrincipal} y \texttt{ciudad}.
+\texttt{Repartidor} agrega \texttt{vehiculo} (texto libre, p. ej.
+``Moto''), \texttt{placa} y \texttt{disponible}.
+
+\subsection*{\texttt{Vehiculo}}
+Representa un vehículo de la flota con sus límites de capacidad:
+\texttt{placa}, \texttt{marca}, \texttt{modelo}, \texttt{tipoVehiculo},
+\texttt{capacidadMaximaPesoKg}, \texttt{capacidadMaximaVolumenM3},
+\texttt{capacidadMaximaPaquetes} y \texttt{activo}. Estos tres últimos
+campos son el corazón de la validación de capacidad que se explica en la
+sección \ref{sec:capacidad}.
+
+\subsection*{\texttt{Paquete}}
+Describe el objeto que se envía: \texttt{pesoRealKg},
+\texttt{largoCm}/\texttt{anchoCm}/\texttt{altoCm}, \texttt{fragil} y
+\texttt{valorDeclarado}. Sus métodos calculan magnitudes derivadas:
+\begin{itemize}
+    \item \texttt{calcularVolumenM3()}: volumen en m³ a partir de las
+    tres dimensiones (cm³ / 1\,000\,000).
+    \item \texttt{calcularPesoVolumetrico(factorDivisor)}: el
+    ``peso que ocupa'' el paquete según su volumen
+    (largo·ancho·alto / divisor, 5000 por defecto).
+    \item \texttt{getPesoFacturable(factorDivisor)}: devuelve el mayor
+    entre el peso real y el peso volumétrico --- así un paquete grande
+    pero liviano paga por el espacio que ocupa, no solo por su peso.
+\end{itemize}
+
+\subsection*{\texttt{DesgloseCotizacion}}
+Es el resultado inmutable de cotizar un envío: guarda cada componente del
+costo por separado (tarifa base, costo por distancia excedente, costo por
+peso excedente, recargo por frágil, seguro, contra entrega, descuentos) y
+calcula \texttt{totalEnvio} como la suma de todos ellos. Su método
+\texttt{formatearDetalle()} arma el texto legible que el cliente y el
+administrador ven en pantalla con el desglose línea por línea.
+
+\subsection*{\texttt{TarifaConfig}}
+Contiene los 16 parámetros numéricos con los que se cotiza (tarifas base
+por modalidad, km y kg incluidos en la franquicia, costo por km/kg
+adicional, divisor volumétrico, recargos y porcentaje de descuento por
+reenvío). Sus métodos \texttt{cargarDesdeArchivo()} y
+\texttt{guardarEnArchivo()} leen y escriben estos valores en
+\texttt{data/config\_tarifas.properties}, permitiendo que el
+administrador los edite desde la interfaz sin tocar el código fuente.
+
+\subsection*{\texttt{Envio}}
+La clase más grande del modelo: une un \texttt{Paquete} con un
+\texttt{Cliente}, un \texttt{Repartidor} (opcional), su
+\texttt{DesgloseCotizacion}, su \texttt{estado} (texto libre que viaja
+por los estados descritos en la sección \ref{sec:estados}), el número de
+\texttt{intentosRealizados} y, si aplica, los datos de recogida en
+bodega. El método \texttt{puedeIntentarEntregaNormal()} centraliza la
+regla de negocio de qué estados admiten todavía una entrega normal
+(no la han agotado, no están en bodega, no son un reenvío ya cerrado).
+
+\subsection*{\texttt{Manifiesto}}
+Agrupa varias guías que viajarán juntas en un mismo vehículo con un mismo
+repartidor por una \texttt{rutaZona}. Guarda la lista
+\texttt{guiasAsignadas} y un \texttt{estado} (\texttt{ACTIVO} o
+\texttt{CERRADO}).
+
+\subsection*{\texttt{IntentoEntrega}, \texttt{RegistroTrazabilidad}, \texttt{SolicitudReenvio}}
+Tres clases de registro histórico, todas inmutables en sus datos
+principales: \texttt{IntentoEntrega} guarda cada intento de entrega
+(exitoso o con novedad) con su número, tipo de resultado y observación;
+\texttt{RegistroTrazabilidad} es la bitácora genérica de eventos de una
+guía (evento, detalle, actor, fecha); \texttt{SolicitudReenvio} representa
+una petición de reenvío del cliente, con su costo adicional, su
+\texttt{DesgloseCotizacion} propio y su estado de aprobación.
+
+\section{Patrones de diseño aplicados}
+
+El sistema usa dos patrones de comportamiento para evitar
+\texttt{if/else} gigantes dispersos por el código:
+
+\begin{itemize}
+    \item \textbf{Strategy} (\texttt{patterns.strategy}): la interfaz
+    \texttt{EstrategiaTarifa} define \texttt{calcularDesglose(...)}; las
+    clases \texttt{TarifaEstandar}, \texttt{TarifaExpres} y
+    \texttt{TarifaCargaPesada} solo aportan sus propias tarifas y se las
+    pasan a \texttt{CalculadoraTarifaBase.calcular(...)}, que aplica la
+    fórmula común (franquicia + excedentes + recargos) una sola vez.
+    \item \textbf{State} (\texttt{patterns.state}): la interfaz
+    \texttt{EstadoEnvioState} define las operaciones posibles sobre un
+    envío (\texttt{iniciarRuta}, \texttt{confirmarEntrega},
+    \texttt{registrarIntentoFallido}, \texttt{solicitarReenvio},
+    \texttt{habilitarRecogidaBodega}, \texttt{entregarEnBodega}).
+    \texttt{EstadoEnvioFactory} entrega la implementación correcta según
+    el texto de \texttt{estado} del envío, y cada implementación decide
+    qué operaciones bloquea y cuáles permite.
+\end{itemize}
+
+\section{Paquete \texttt{validation}}
+\label{sec:capacidad}
+
+\subsection*{\texttt{CapacidadValidator}}
+Clase con un único método relevante, \texttt{validarAsignacion(...)}, que
+recibe el vehículo, el manifiesto, los envíos que ya contiene y el nuevo
+envío a agregar, y decide si éste puede agregarse al manifiesto. Verifica, en
+orden: que la guía no esté duplicada en el mismo manifiesto, que no esté
+ya en otro manifiesto activo, que el paquete por sí solo no exceda la
+capacidad del vehículo, y finalmente que la carga acumulada (peso +
+volumen + cantidad de paquetes) tras agregarlo siga dentro de los tres
+límites del vehículo. Devuelve un objeto \texttt{ResultadoValidacion}
+con un mensaje explicativo de cuál límite se superó, si fue el caso.
+
+\section{Persistencia: \texttt{persistence} y \texttt{repository}}
+
+\subsection*{\texttt{DatabaseManager}}
+Administra la conexión a una base de datos SQLite
+(\texttt{data/servirutas.db}) y crea su esquema relacional (tablas
+\texttt{usuarios}, \texttt{vehiculos}, \texttt{envios},
+\texttt{manifiestos}, \texttt{intentos\_entrega},
+\texttt{solicitudes\_reenvio}, \texttt{trazabilidad}) si el driver JDBC
+de SQLite está disponible en el classpath. Si no lo está, lo detecta sin
+lanzar ningún error y lo informa mediante \texttt{isSqliteDisponible()}.
+
+\subsection*{\texttt{LogisticaRepository}}
+Es la única clase que conoce dónde viven realmente los datos. Mantiene en
+memoria las listas de todas las entidades (usuarios, vehículos, envíos,
+manifiestos, intentos, solicitudes, trazabilidad) y expone
+\texttt{guardarTransaccion()}, que intenta guardar primero en SQLite (con
+\texttt{commit}/\texttt{rollback} transaccional) y \textbf{siempre}
+escribe además un respaldo plano en
+\texttt{data/servirutas\_store.tsv} mediante una escritura atómica
+(\texttt{Files.move} con \texttt{ATOMIC\_MOVE}), de modo que nunca queda
+un archivo a medio escribir. Al iniciar, \texttt{cargarTodo()} intenta
+leer primero de SQLite y, si no hay datos o el driver no está, recupera
+todo desde el respaldo TSV.
+
+\section{Paquete \texttt{service}: \texttt{LogisticaService}}
+
+Es la clase de lógica de negocio central; todas las pantallas pasan por
+ella. Agrupa sus más de 30 métodos en bloques claros:
+
+\begin{itemize}
+    \item \textbf{Usuarios}: \texttt{registrarPrimerAdministrador},
+    \texttt{registrarRepartidor}, \texttt{registrarCliente} y sus
+    respectivos \texttt{autenticar...}, todos con validación de campos
+    obligatorios y de correo duplicado.
+    \item \textbf{Cotización y envíos}: \texttt{cotizarEnvio(...)} valida
+    los datos del paquete y delega en la estrategia de tarifa elegida;
+    \texttt{crearEnvioCompleto(...)} cotiza, genera el siguiente
+    consecutivo de guía (\texttt{generarSiguienteGuia()}) y persiste el
+    envío.
+    \item \textbf{Asignación}: \texttt{asignarRepartidorAEnvio(...)}
+    verifica primero que el envío pueda recibir una asignación normal.
+    \item \textbf{Novedades y 3 intentos}: \texttt{iniciarRutaRepartidor},
+    \texttt{confirmarEntregaRepartidor} y
+    \texttt{reportarNovedadEntrega} delegan la transición de estado en
+    \texttt{EstadoEnvioFactory} y registran el intento y la traza
+    correspondiente; \texttt{validarPropiedadRepartidor(...)} impide que
+    un repartidor modifique un envío que no es suyo.
+    \item \textbf{Alternativas tras 3 intentos}:
+    \texttt{previsualizarCostoReenvio}, \texttt{solicitarReenvioCliente},
+    \texttt{aprobarSolicitudReenvio} (genera una guía nueva referenciando
+    la original), \texttt{elegirRecogidaEnBodega} y
+    \texttt{registrarEntregaEnBodega}.
+    \item \textbf{Flota y capacidad}: \texttt{registrarVehiculo},
+    \texttt{crearManifiesto}, \texttt{agregarEnvioAManifiesto} (que
+    invoca a \texttt{CapacidadValidator} antes de aceptar el paquete),
+    \texttt{retirarEnvioDeManifiesto} y
+    \texttt{calcularOcupacionVehiculo}.
+    \item \textbf{Consultas y métricas}: búsquedas por guía, por
+    cliente, por repartidor, historial de intentos y trazabilidad por
+    guía, y \texttt{obtenerEstadisticasDashboard()}, que arma el mapa de
+    KPIs que alimenta el panel del administrador.
+\end{itemize}
+
+\section{Paquete \texttt{controller}: \texttt{LogisticaController}}
+
+Capa delgada entre la interfaz y \texttt{LogisticaService}, usada por
+\texttt{ClientePanel} y \texttt{RepartidorPanel}. Sus métodos
+(\texttt{cotizar}, \texttt{crearEnvio}, \texttt{reportarNovedad},
+\texttt{confirmarEntrega}, \texttt{solicitarReenvio},
+\texttt{elegirRecogidaBodega}, \texttt{getKpis}, \texttt{listarEnvios})
+simplemente construyen el objeto \texttt{Paquete} a partir de los campos
+del formulario y delegan en el servicio, manteniendo los paneles Swing
+libres de lógica de negocio.
+
+\section{Paquete \texttt{ui}}
+
+\begin{itemize}
+    \item \textbf{\texttt{ServiRutasApp}}: ventana principal
+    (\texttt{JFrame}); usa un \texttt{CardLayout} para alternar entre la
+    pantalla inicial y los tres paneles de rol.
+    \item \textbf{\texttt{PantallaInicialPanel}}: pantalla de entrada con
+    los cuatro accesos (Administrador, Clientes, Repartidores, Rastreo
+    público) y el indicador de qué motor de persistencia está activo.
+    \item \textbf{\texttt{AdminPanel}} (la más extensa, 7 secciones en un
+    menú lateral): Dashboard, Guías y Control de Intentos, Flota y
+    Capacidades, Manifiestos y Carga, Reenvíos y Bodega, Repartidores, y
+    Parámetros de Tarifas.
+    \item \textbf{\texttt{ClientePanel}}: formulario de cotización y
+    solicitud de envío, tabla de ``Mis Envíos'' con filtro, y las dos
+    acciones disponibles cuando una guía agota sus 3 intentos.
+    \item \textbf{\texttt{RepartidorPanel}}: tabla de entregas asignadas
+    con buscador, y los botones de iniciar ruta, confirmar entrega y
+    reportar cada tipo de novedad.
+    \item \textbf{\texttt{UIStyles}}: paleta de colores corporativa,
+    tipografías y fábricas de botones/tablas estilizadas reutilizadas por
+    los demás paneles.
+\end{itemize}
+
+% =====================================================================
+\chapter{Funcionalidades del sistema}
+\label{sec:estados}
+% =====================================================================
+
+\section{Ciclo de vida de un envío}
+
+Un envío recorre, como máximo, los siguientes estados:
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{5.3cm} p{8.6cm}@{}}
+\toprule
+\textbf{Estado} & \textbf{Significado} \\
+\midrule
+\texttt{PENDIENTE} & Recién creado, sin repartidor asignado. \\
+\texttt{ASIGNADO} & Tiene repartidor (y opcionalmente manifiesto) asignado. \\
+\texttt{EN\_CAMINO} & El repartidor inició el desplazamiento. \\
+\texttt{NOVEDAD\_INTENTO\_N} & Un intento falló (N = 1 o 2); puede reintentarse. \\
+\texttt{REINTENTOS\_AGOTADOS} & Fallaron los 3 intentos; bloqueado para entrega normal. \\
+\texttt{REENVIO\_SOLICITADO} & El cliente solicitó un reenvío. \\
+\texttt{REENVIO\_GENERADO} & El reenvío fue aprobado y generó una guía nueva. \\
+\texttt{DISPONIBLE\_PARA\_RECOGIDA} & El cliente eligió recoger en bodega. \\
+\texttt{ENTREGADO} & Entregado con éxito al destinatario (estado final). \\
+\texttt{ENTREGADO\_EN\_BODEGA} & Reclamado en bodega por el cliente (estado final). \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Funcionalidades por rol}
+
+\textbf{Administrador}: ver KPIs en tiempo real; asignar repartidores a
+guías; consultar el desglose de cotización y la trazabilidad completa de
+cualquier guía; registrar vehículos con sus tres límites de capacidad;
+crear manifiestos y asignarles paquetes con validación automática
+(bloquea la asignación si se supera peso, volumen o cantidad máxima);
+aprobar solicitudes de reenvío; registrar entregas presenciales en
+bodega; registrar repartidores; y editar en caliente los 16 parámetros de
+tarifas sin recompilar el programa.
+
+\textbf{Cliente}: cotizar un envío indicando peso, dimensiones, si es
+frágil, si tiene pago contra entrega y valor declarado, viendo el
+desglose completo antes de confirmar; consultar sus envíos y su
+trazabilidad; y, si una guía agota sus 3 intentos, elegir entre solicitar
+un reenvío (con 15\,\% de descuento comercial) o recoger el paquete
+personalmente en la bodega central sin costo adicional.
+
+\textbf{Repartidor}: ver únicamente las guías que tiene asignadas;
+marcar el inicio de ruta; confirmar la entrega; y reportar tres tipos de
+novedad (cliente ausente, dirección incorrecta, otra novedad), cada una
+con doble confirmación antes de registrarse. El sistema impide que un
+repartidor opere sobre una guía que no le pertenece.
+
+\textbf{Público}: consultar el estado y la trazabilidad completa de
+cualquier guía con solo su número, sin necesidad de iniciar sesión.
+
+% =====================================================================
+\chapter{Lógica interna: cálculo, validación y persistencia}
+\label{cap:logica}
+% =====================================================================
+
+Este capítulo explica, con fórmulas y ejemplos numéricos reales tomados
+de la propia ejecución de la aplicación, los tres mecanismos internos que
+sostienen el sistema: cómo se calcula el precio de un envío, cómo se
+decide si un paquete cabe en un vehículo, y cómo y dónde se guardan
+realmente los datos.
+
+\section{Cómo se calcula el precio de un envío}
+\label{sec:calculo-precio}
+
+El costo de un envío no es un solo número fijo por modalidad: se arma
+sumando seis componentes independientes. La fórmula completa, implementada
+en \texttt{CalculadoraTarifaBase.calcular(...)} y usada por las tres
+estrategias de tarifa, es:
+
+\begin{center}
+\begin{tabular}{@{}l@{}}
+\texttt{total = tarifaBase + costoDistancia + costoPeso}\\
+\texttt{\phantom{total = }+ costoFragil + costoSeguro + costoContraEntrega - descuento}
+\end{tabular}
+\end{center}
+
+donde cada componente se calcula así, en este orden:
+
+\begin{enumerate}
+    \item \textbf{Excedente de distancia.} La tarifa base ya incluye una
+    franquicia de \texttt{kmBaseIncluidos} km (5 km por defecto). Solo se
+    cobra lo que pasa de ahí:
+    \[
+    \texttt{kmExcedentes} = \max(0,\ \texttt{distanciaKm} - \texttt{kmBaseIncluidos})
+    \]
+    \[
+    \texttt{costoDistancia} = \texttt{kmExcedentes} \times \texttt{costoKmAdicional}
+    \]
+    (el valor de \texttt{costoKmAdicional} depende de la modalidad: \$320,
+    \$480 o \$650 por km para Estándar, Exprés y Carga Pesada).
+
+    \item \textbf{Peso facturable.} El sistema compara el peso real del
+    paquete con su \textbf{peso volumétrico} --- el peso que ``ocuparía''
+    según su tamaño --- y cobra por el que sea mayor, para que un paquete
+    grande pero liviano no pague menos de lo que realmente ocupa en el
+    vehículo:
+    \[
+    \texttt{pesoVolumetrico} = \frac{\texttt{largoCm} \times \texttt{anchoCm} \times \texttt{altoCm}}{\texttt{divisorVolumetrico}}
+    \]
+    \[
+    \texttt{pesoFacturable} = \max(\texttt{pesoReal},\ \texttt{pesoVolumetrico})
+    \]
+    El \texttt{divisorVolumetrico} (5000 por defecto) es el mismo
+    estándar que usan las transportadoras reales para convertir cm³ en
+    kg equivalentes.
+
+    \item \textbf{Excedente de peso.} Igual que con la distancia, la
+    tarifa base incluye \texttt{pesoBaseIncluidoKg} kg (2 kg por
+    defecto):
+    \[
+    \texttt{pesoExcedente} = \max(0,\ \texttt{pesoFacturable} - \texttt{pesoBaseIncluidoKg})
+    \]
+    \[
+    \texttt{costoPeso} = \texttt{pesoExcedente} \times \texttt{costoKgAdicional}
+    \]
+
+    \item \textbf{Recargos opcionales.} Solo se suman si aplican:
+    \texttt{costoFragil} es un valor fijo (\$2.500) si el paquete se
+    marcó como frágil; \texttt{costoSeguro} es el 1\,\% del valor
+    declarado por el cliente; \texttt{costoContraEntrega} es un fijo de
+    \$3.000 si el envío es pago contra entrega.
+
+    \item \textbf{Descuento por reenvío.} Si la cotización es para un
+    reenvío (tras agotar los 3 intentos), se resta un 15\,\% sobre la
+    suma de todo lo anterior, como compensación comercial al cliente.
+\end{enumerate}
+
+\subsection*{Ejemplo real, paso a paso}
+
+Este es exactamente el cálculo que generó la guía SR-1004 mostrada en la
+sección de casos de uso (Figura~\ref{fig:cotizacion}): un paquete de
+3.2\,kg, 45×35×10\,cm, frágil, con pago contra entrega, valor declarado
+de \$3.500.000, modalidad Estándar, a 15\,km de distancia.
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{6.2cm} p{7.7cm}@{}}
+\toprule
+\textbf{Paso} & \textbf{Cálculo y resultado} \\
+\midrule
+Tarifa base (Estándar) & \$6.500 \\
+Km excedentes & $15 - 5 = 10$\,km \\
+Costo por distancia & $10 \times \$320 = \$3.200$ \\
+Peso volumétrico & $(45 \times 35 \times 10)/5000 = 3.15$\,kg \\
+Peso facturable & $\max(3.2,\ 3.15) = 3.2$\,kg (gana el peso real) \\
+Peso excedente & $3.2 - 2.0 = 1.2$\,kg \\
+Costo por peso & $1.2 \times \$850 = \$1.020$ \\
+Recargo por frágil & \$2.500 (fijo) \\
+Seguro sobre valor declarado & $\$3.500.000 \times 0.01 = \$35.000$ \\
+Recargo contra entrega & \$3.000 (fijo) \\
+Descuento (no es reenvío) & \$0 \\
+\midrule
+\textbf{TOTAL} & $6.500+3.200+1.020+2.500+35.000+3.000 = \mathbf{\$51.220}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Este resultado (\$51.220) es exactamente el que la aplicación mostró en
+pantalla y el que quedó registrado en la guía, lo que confirma que el
+desglose visible para el cliente corresponde fielmente al cálculo interno
+y no a una simulación aparte.
+
+\section{Cómo se valida la capacidad de un vehículo}
+\label{sec:calculo-capacidad}
+
+\subsection*{Los límites no se calculan: se configuran}
+
+Es importante aclarar un punto: el sistema \textbf{no calcula} cuánto
+peso soporta una moto o un camión --- eso depende de la ficha técnica
+real del vehículo, algo que solo el administrador conoce. Por eso, al
+registrar un vehículo (Figura~\ref{fig:registro-vehiculo}), el
+administrador \textbf{ingresa manualmente} los tres límites:
+\texttt{capacidadMaximaPesoKg}, \texttt{capacidadMaximaVolumenM3} y
+\texttt{capacidadMaximaPaquetes}. Lo que sí hace el sistema
+automáticamente es \textbf{verificar}, cada vez que se intenta cargar un
+paquete, que esos tres límites no se superen.
+
+\subsection*{Cómo se calcula la ocupación actual}
+
+Cuando el administrador intenta agregar un envío a un manifiesto,
+\texttt{CapacidadValidator.validarAsignacion(...)} recorre todos los
+envíos que \textbf{ya} están en ese manifiesto y suma su peso y volumen:
+
+\[
+\texttt{pesoActual} = \sum \texttt{paquete.pesoRealKg}
+\]
+\[
+\texttt{volActual} = \sum \texttt{paquete.calcularVolumenM3()}
+\]
+\[
+\texttt{cantActual} = \text{número de envíos ya en el manifiesto}
+\]
+
+Luego proyecta qué pasaría \textbf{si} se agrega el nuevo paquete, y
+rechaza la operación en cuanto cualquiera de los tres totales
+proyectados supera el límite del vehículo:
+
+\[
+\texttt{pesoActual} + \texttt{pesoNuevo} \le \texttt{capacidadMaximaPesoKg}
+\]
+\[
+\texttt{volActual} + \texttt{volNuevo} \le \texttt{capacidadMaximaVolumenM3}
+\]
+\[
+\texttt{cantActual} + 1 \le \texttt{capacidadMaximaPaquetes}
+\]
+
+Si una sola de estas tres condiciones falla, se rechaza toda la
+operación (no se agrega parcialmente) y se devuelve un mensaje indicando
+cuál límite específico se superó.
+
+\subsection*{Ejemplo real: un rechazo y una aceptación}
+
+En las pruebas del equipo, la moto \texttt{ENT69I} se registró con
+capacidad máxima de \textbf{15\,kg, 3\,m³ y 1 solo paquete}. Al asignarle
+la guía SR-1001 (0.2\,kg), quedó con ocupación
+\texttt{peso=0.2/15 (1\%)}, \texttt{volumen=0.0/3.0 (0\%)} pero
+\texttt{paquetes=1/1 (100\%)} --- ver Figura~\ref{fig:manifiesto-lleno}.
+Al intentar agregarle una segunda guía (SR-1002), aunque el peso y el
+volumen sobraban de espacio, la \textbf{cantidad de paquetes} proyectada
+($1+1=2$) superó el máximo de 1, y el sistema rechazó la operación con el
+mensaje exacto ``\texttt{LÍMITE DE PAQUETES SUPERADO en ENT69I: actual 1
++ 1 = 2 paquetes (Máximo: 1)}'' (Figura~\ref{fig:rechazo-capacidad}). El
+mismo paquete, asignado en cambio al camión \texttt{WJX45B} (capacidad
+4500\,kg / 16\,m³ / 40 paquetes), fue aceptado sin problema, quedando en
+apenas 3\,\% de su capacidad de paquetes (Figura~\ref{fig:manifiesto-ok}).
+Este contraste demuestra que los tres límites se evalúan de forma
+\textbf{independiente}: basta con superar uno solo para que la asignación
+se bloquee, sin importar que los otros dos tengan espacio de sobra.
+
+\section{Cómo se integró SQL y cómo funciona la persistencia}
+\label{sec:sql}
+
+\subsection*{Arquitectura de dos niveles}
+
+\texttt{LogisticaRepository} nunca asume que una base de datos esté
+disponible. Internamente delega en \texttt{DatabaseManager}, que al
+construirse ejecuta
+\texttt{Class.forName("org.sqlite.JDBC")} e intenta abrir una conexión de
+prueba a \texttt{jdbc:sqlite:data/servirutas.db}. Si el driver JDBC de
+SQLite (el archivo \texttt{sqlite-jdbc-*.jar}) no está en el
+\textit{classpath} con el que se ejecuta el programa, esa llamada lanza
+una excepción que \texttt{DatabaseManager} captura silenciosamente y
+traduce en \texttt{isSqliteDisponible() = false}. \textbf{En el estado
+actual del proyecto, tal como se compila y ejecuta con
+\texttt{javac}/\texttt{java} sin dependencias externas, ese es
+precisamente el caso}: el badge ``Persistencia: Almacenamiento Local
+Transaccional'' que aparece en todas las capturas de este informe
+(por ejemplo, la Figura~\ref{fig:pantalla-inicio}) es la confirmación
+en pantalla de que SQLite no está activo y de que el sistema está
+usando su mecanismo de respaldo.
+
+\subsection*{El esquema relacional (cuando SQLite sí está disponible)}
+
+\texttt{DatabaseManager.inicializarTablas()} crea, con
+\texttt{CREATE TABLE IF NOT EXISTS}, siete tablas dentro de una única
+transacción:
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{3.9cm} p{10.0cm}@{}}
+\toprule
+\textbf{Tabla} & \textbf{Contenido} \\
+\midrule
+\texttt{usuarios} & Administrador, repartidores y clientes en una sola
+tabla, distinguidos por la columna \texttt{rol}; las columnas que no
+aplican a un rol (p. ej. \texttt{placa} para un cliente) quedan vacías. \\
+\texttt{vehiculos} & Un registro por vehículo, con \texttt{placa} como
+llave primaria y sus tres columnas de capacidad máxima. \\
+\texttt{envios} & La tabla más ancha (36 columnas): datos del paquete,
+de la cotización completa y del estado del ciclo de vida, con
+\texttt{codigo\_guia} como llave primaria y \texttt{cliente\_id} /
+\texttt{repartidor\_id} apuntando a filas de \texttt{usuarios}. \\
+\texttt{manifiestos} / \texttt{manifiesto\_}\linebreak\texttt{asignaciones} & El manifiesto
+en sí, y una tabla puente (llave primaria compuesta
+\texttt{manifiesto\_id + codigo\_guia}) que registra qué guías
+pertenecen a qué manifiesto --- una relación muchos-a-muchos. \\
+\texttt{intentos\_entrega} & Un registro por cada intento de entrega
+(exitoso o con novedad), ligado a su guía. \\
+\texttt{solicitudes\_reenvio} & Una fila por solicitud de reenvío, con
+su guía original, su nueva guía y su estado de aprobación. \\
+\texttt{trazabilidad} & La bitácora completa de eventos de todas las
+guías. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Una precisión técnica: aunque \texttt{DatabaseManager} activa
+\texttt{PRAGMA foreign\_keys = ON}, las tablas \textbf{no declaran}
+restricciones \texttt{FOREIGN KEY} explícitas sobre esas columnas de
+relación; la integridad referencial (que un \texttt{cliente\_id} en
+\texttt{envios} siempre exista en \texttt{usuarios}, por ejemplo) la
+garantiza el código Java del repositorio, no el motor de base de datos.
+
+\subsection*{Cómo se guarda: transacción SQL + respaldo atómico, siempre}
+
+Cada operación que modifica datos (registrar un usuario, crear un envío,
+reportar una novedad, etc.) termina llamando a
+\texttt{repository.guardarTransaccion()}, que hace dos cosas en
+secuencia:
+
+\begin{enumerate}
+    \item \textbf{Si SQLite está disponible}, abre una conexión con
+    \texttt{setAutoCommit(false)}, borra el contenido completo de las
+    siete tablas y vuelve a insertar \textbf{todas} las listas en memoria
+    (usuarios, vehículos, envíos, manifiestos, intentos, solicitudes,
+    trazabilidad) mediante \texttt{PreparedStatement} en lote
+    (\texttt{addBatch()}/\texttt{executeBatch()}). Si cualquier
+    \texttt{INSERT} falla, se ejecuta \texttt{conn.rollback()} y la base
+    de datos queda exactamente como estaba antes de la operación.
+    \item \textbf{Siempre}, haya o no SQLite, escribe además un respaldo
+    plano en \texttt{data/servirutas\_store.tsv}: arma todas las líneas
+    en memoria y las escribe primero en un archivo temporal
+    (\texttt{.tsv.tmp}), y solo al final lo renombra sobre el archivo
+    real con \texttt{Files.move(..., ATOMIC\_MOVE)}. Esto garantiza que,
+    si el programa se cierra a la mitad de un guardado, el archivo de
+    datos original nunca queda corrupto o a medio escribir --- en el
+    peor de los casos, se pierde solo el último cambio, no todo el
+    histórico.
+\end{enumerate}
+
+Al iniciar, \texttt{cargarTodo()} intenta primero leer de SQLite; si no
+encuentra datos (o el driver no está disponible), recupera todo desde el
+respaldo TSV. Esta es la razón por la que las guías, usuarios y
+vehículos creados durante las pruebas del equipo seguían apareciendo
+cada vez que se volvía a abrir la aplicación: literalmente se leen línea
+por línea desde \texttt{data/servirutas\_store.tsv} al arrancar.
+
+\subsection*{Cómo activar SQLite realmente}
+
+Para que el badge de la pantalla inicial cambie a ``SQLite ACID
+Activa'', bastaría con añadir el archivo \texttt{sqlite-jdbc-*.jar}
+(descargable de Maven Central) al \textit{classpath} al compilar y
+ejecutar, por ejemplo:
+
+\begin{lstlisting}[language=bash,caption={Activar SQLite agregando el driver al classpath}]
+javac -cp sqlite-jdbc.jar -d out $(find src -name "*.java")
+java -cp "out;sqlite-jdbc.jar" ui.ServiRutasApp
+\end{lstlisting}
+
+Sin ese archivo, el programa sigue funcionando exactamente igual (nada
+se bloquea ni lanza error), simplemente con el respaldo TSV como único
+almacenamiento --- que es, de hecho, el modo en que se tomaron todas las
+capturas de este informe.
+
+% =====================================================================
+\chapter{Casos de uso}
+% =====================================================================
+
+A continuación se documenta un recorrido completo del sistema con
+capturas de pantalla reales, tomadas directamente sobre la aplicación en
+ejecución y sobre datos reales generados durante las pruebas del equipo.
+
+\section{Panel del Administrador}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{imagenes/01_pantalla_inicio.png}
+    \caption{Pantalla inicial, con el indicador del motor de persistencia activo.}
+    \label{fig:pantalla-inicio}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{imagenes/02_dashboard_admin.png}
+    \caption{Dashboard ejecutivo con los 10 indicadores operativos en tiempo real.}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{imagenes/03_admin_guias.png}
+    \caption{Control administrativo de guías: estados codificados por color.}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{imagenes/04_desglose_trazabilidad.png}
+    \caption{Desglose de cotización, historial de intentos y trazabilidad de una guía.}
+\end{figure}
+
+\subsection*{Flota y capacidades de vehículos}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{imagenes/05_registro_vehiculo.png}
+    \caption{Registro de un vehículo con sus tres límites de capacidad (peso, volumen, paquetes).}
+    \label{fig:registro-vehiculo}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{imagenes/06_flota_vehiculos.png}
+    \caption{Flota registrada: una moto y un camión, cada uno con su ocupación actual.}
+\end{figure}
+
+\subsection*{Manifiestos: validación automática de capacidad}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{imagenes/07_manifiesto_capacidad_llena.png}
+    \caption{Manifiesto con la moto ya al 100\% de su capacidad de paquetes (barra en rojo).}
+    \label{fig:manifiesto-lleno}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{imagenes/08_rechazo_capacidad.png}
+    \caption{Rechazo automático: ``LÍMITE DE PAQUETES SUPERADO en ENT69I: actual 1 + 1 = 2 (Máximo: 1)''.}
+    \label{fig:rechazo-capacidad}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{imagenes/09_manifiesto_exitoso.png}
+    \caption{El mismo paquete asignado sin problema al camión, con capacidad de sobra (3\%).}
+    \label{fig:manifiesto-ok}
+\end{figure}
+
+\subsection*{Reenvíos, bodega, repartidores y tarifas}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{imagenes/10_reenvios_bodega.png}
+    \caption{Alternativa A (reenvío, ya aprobado) y Alternativa B (bodega) en una sola vista.}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{imagenes/11_repartidores.png}
+    \caption{Equipo de repartidores registrados.}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{imagenes/12_parametros_tarifas.png}
+    \caption{Los 16 parámetros de cotización, editables sin recompilar el programa.}
+\end{figure}
+
+\section{Portal del Cliente: cotización y solicitud}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{imagenes/13_portal_clientes.png}
+    \caption{Portal de clientes: inicio de sesión y registro de cuenta nueva.}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{imagenes/14_formulario_cotizacion.png}
+    \caption{Formulario de envío con manejo frágil y pago contra entrega activados.}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{imagenes/15_desglose_cotizacion.png}
+    \caption{Desglose completo: tarifa base, distancia, peso real vs. volumétrico, recargos.}
+    \label{fig:cotizacion}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{imagenes/16_envio_confirmado.png}
+    \caption{Confirmación del envío con su número de guía y costo total.}
+\end{figure}
+
+\section{Portal del Repartidor: 3 intentos y novedades}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{imagenes/17_panel_repartidor.png}
+    \caption{Entregas asignadas al repartidor, con intentos realizados y restantes.}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{imagenes/18_reportar_novedad.png}
+    \caption{Reporte de novedad ``Cliente ausente'' en el intento \#1 de 3.}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{imagenes/19_reintentos_agotados.png}
+    \caption{Al tercer intento fallido, el sistema avisa que el envío queda en REINTENTOS\_AGOTADOS.}
+\end{figure}
+
+\section{Decisión del cliente: recogida en bodega}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{imagenes/20_cliente_reintentos_agotados.png}
+    \caption{El cliente ve su guía en estado REINTENTOS\_AGOTADOS, resaltada en rojo.}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{imagenes/21_historial_completo.png}
+    \caption{Historial completo de intentos y trazabilidad consultado por el propio cliente.}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{imagenes/22_confirmar_bodega.png}
+    \caption{Confirmación de la Alternativa B: recogida personal sin costo adicional.}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{imagenes/23_disponible_bodega.png}
+    \caption{El paquete queda DISPONIBLE\_PARA\_RECOGIDA con la dirección de la bodega.}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{imagenes/24_entregado_bodega.png}
+    \caption{El administrador registra la entrega presencial, cerrando el ciclo.}
+\end{figure}
+
+\section{Rastreo público}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{imagenes/25_rastreo_publico_trazabilidad.png}
+    \caption{Cualquier persona, sin iniciar sesión, consulta la trazabilidad completa de la guía: desde su creación hasta la entrega en bodega.}
+\end{figure}
+
+% =====================================================================
+\chapter{Conclusiones}
+% =====================================================================
+
+\begin{itemize}
+    \item ServiRutas modela correctamente un proceso logístico real:
+    cotización basada en peso volumétrico, control de intentos de
+    entrega, y dos alternativas de resolución cuando la entrega normal
+    falla.
+    \item La separación en \texttt{repository}/\texttt{service}/
+    \texttt{controller}/\texttt{ui} mantiene la lógica de negocio fuera
+    de la interfaz gráfica, y los patrones Strategy y State evitan
+    condicionales dispersos para el cálculo de tarifas y las
+    transiciones de estado de un envío.
+    \item La validación automática de capacidad (peso, volumen y
+    cantidad de paquetes) impide asignaciones físicamente imposibles
+    antes de que ocurran, con mensajes de rechazo claros para el
+    administrador.
+    \item La persistencia con respaldo transaccional en archivo
+    garantiza que la información sobreviva entre ejecuciones del
+    programa incluso sin un motor de base de datos externo instalado.
+\end{itemize}
+
+\end{document}

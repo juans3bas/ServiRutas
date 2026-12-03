@@ -1,0 +1,8 @@
+out/
+*.class
+.DS_Store
+Thumbs.db
+informe/*.aux
+informe/*.log
+informe/*.out
+informe/*.toc

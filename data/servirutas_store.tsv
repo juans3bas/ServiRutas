@@ -1,0 +1,55 @@
+ADMIN	ADM-01	Juan Jose	admin@servirutas.co	admin1234
+REP	REP-01	Sebastian Aguiler	sebas@servirutas.co	sebas1234	Moto	ENT69I	true
+REP	REP-02	Andres Torres	andres.torres@servirutas.co	andres1234	Camión Sencillo	WJX45B	true
+CLI	CLI-01	Juan Jose	juanj@servirutas.co	juan1234	3237496933	Calle 33#17-27	Bogotá D.C.
+CLI	CLI-02	Sebastian Vasquez	sebastian@servirutas.co	sebastian1234	3214361002	Cra 9 #17-86 sur	Bogotá D.C.
+VEH	ENT69I	Yamaha	2026	Moto	15.0	3.0	1	true
+VEH	WJX45B	Chevrolet	NPR 2024	Camión Sencillo	4500.0	16.0	40	true
+ENV	SR-1001	CLI-01	REP-01	Bogotá D.C.	Calle 33#17-27	Calle 37#29-37	PK-SR-1001	Un anillo	0.2	2.0	3.0	1.0	true	0.0	12.0	Estándar	false	6500.0	5.0	7.0	2240.0	0.0	0.2	2.0	0.0	0.0	2500.0	0.0	0.0	0.0	REENVIO_GENERADO	3		false		2026-12-02 13:55					false
+ENV	SR-1002	CLI-01	REP-01	Bogotá D.C.	Calle 33#17-27	Calle 37#29-37	PK-SR-1002	Un anillo	0.2	2.0	3.0	1.0	true	0.0	12.0	Estándar	false	6500.0	5.0	7.0	2240.0	0.0	0.2	2.0	0.0	0.0	2500.0	0.0	0.0	1686.0	ASIGNADO	0	SR-1001	true	MAN-002	2026-12-02 14:00					false
+ENV	SR-1003	CLI-02	REP-01	Bogotá D.C.	Cra 9 #17-86 sur	Multiplaza Centro Comercial	PK-SR-1003	Ropa	2.5	30.0	20.0	15.0	false	250000.0	12.0	Estándar	true	6500.0	5.0	7.0	2240.0	1.8	2.5	2.0	0.5	425.0	0.0	2500.0	3000.0	0.0	ASIGNADO	0		false		2026-12-02 17:10					false
+ENV	SR-1004	CLI-02	REP-01	Bogotá D.C.	Cra 9 #17-86 sur	Centro Comercial Santafe	PK-SR-1004	Laptop Dell XPS	3.2	45.0	35.0	10.0	true	3500000.0	15.0	Estándar	true	6500.0	5.0	10.0	3200.0	3.15	3.2	2.0	1.2	1020.0	2500.0	35000.0	3000.0	0.0	ENTREGADO_EN_BODEGA	3		false		2026-12-02 17:36	2026-12-02 17:46:42	Bodega Central ServiRutas — Bogotá D.C. (Cra. 30 # 45-18, Horario L-S 8:00 a 18:00)	Juan Jose (Reclamado por: Sebastian Vasquez CC 1020304050)	2026-12-02 17:48:20	true
+ENV	SR-1005	CLI-02	REP-01	Bogotá D.C.	Cra 9 #17-86 sur	Calle 21 sur #20-18	PK-SR-1005	Cables	1.0	30.0	20.0	15.0	false	50000.0	3.0	Estándar	true	6500.0	5.0	0.0	0.0	1.8	1.8	2.0	0.0	0.0	0.0	500.0	3000.0	0.0	ASIGNADO	0		false	MAN-001	2026-12-02 19:39					false
+ENV	SR-1006	CLI-02	REP-01	Bogotá D.C.	Cra 9 #17-86 sur	Calle 44 sur #58-96	PK-SR-1006	Televisor	5.0	30.0	20.0	15.0	true	1500000.0	8.0	Exprés Prioritaria	true	10500.0	5.0	3.0	1440.0	1.8	5.0	2.0	3.0	3750.0	2500.0	15000.0	3000.0	0.0	ASIGNADO	0		false		2026-12-02 19:58					false
+MAN	MAN-001	ENT69I	REP-01	Zona Norte	ACTIVO	2026-12-02 13:57	SR-1005
+MAN	MAN-002	WJX45B	REP-01	Zona Sur Industrial	ACTIVO	2026-12-02 17:31	SR-1002
+INT	INT-1	SR-1001	1	CLIENTE_AUSENTE	Destinatario no se encontraba en la dirección	Estuve 30 minutos y nunca llego	REP-01	Sebastian Aguiler	2026-12-02 13:58:32
+INT	INT-2	SR-1001	2	CLIENTE_AUSENTE	Destinatario no se encontraba en la dirección		REP-01	Sebastian Aguiler	2026-12-02 13:59:35
+INT	INT-3	SR-1001	3	CLIENTE_AUSENTE	Destinatario no se encontraba en la dirección		REP-01	Sebastian Aguiler	2026-12-02 13:59:39
+INT	INT-4	SR-1004	1	CLIENTE_AUSENTE	Destinatario no se encontraba en la dirección		REP-01	Sebastian Aguiler	2026-12-02 17:39:54
+INT	INT-5	SR-1004	2	DIRECCION_INCORRECTA	La nomenclatura de la direccion no existe en la zona	Se intento contactar al cliente sin respuesta	REP-01	Sebastian Aguiler	2026-12-02 17:41:18
+INT	INT-6	SR-1004	3	CLIENTE_AUSENTE	Destinatario no se encontraba en la dirección		REP-01	Sebastian Aguiler	2026-12-02 17:42:13
+REE	REE-1	SR-1001	SR-1002	CLI-01	Juan Jose	Calle 37#29-37	9554.0	APROBADA	2026-12-02 14:00:30	2026-12-02 14:00:46	Juan Jose
+TRZ	TRZ-1	SR-1001	CREACION_GUIA	Solicitud de envío creada por cliente. Total cotizado: $11.240	Juan Jose	2026-12-02 13:55:02
+TRZ	TRZ-2	SR-1001	ASIGNACION_REPARTIDOR	Asignado al repartidor Sebastian Aguiler [ENT69I]	Administrador	2026-12-02 13:56:12
+TRZ	TRZ-3	SR-1001	ASIGNACION_REPARTIDOR	Asignado al repartidor Sebastian Aguiler [ENT69I]	Administrador	2026-12-02 13:56:18
+TRZ	TRZ-4	SR-1001	ASIGNADO_MANIFIESTO	Agregado al manifiesto MAN-001 (Vehículo ENT69I).	Administrador	2026-12-02 13:57:36
+TRZ	TRZ-5	SR-1001	EN_CAMINO	El repartidor inició el desplazamiento hacia destino (Intento #1 de 3).	Sebastian Aguiler	2026-12-02 13:58:03
+TRZ	TRZ-6	SR-1001	NOVEDAD_CLIENTE_AUSENTE	Intento #1 fallido (Cliente ausente). Situación: Destinatario no se encontraba en la dirección | Obs: Estuve 30 minutos y nunca llego | Estado resultante: NOVEDAD_INTENTO_1	Sebastian Aguiler	2026-12-02 13:58:32
+TRZ	TRZ-7	SR-1001	EN_CAMINO	El repartidor inició el desplazamiento hacia destino (Intento #2 de 3).	Sebastian Aguiler	2026-12-02 13:59:26
+TRZ	TRZ-8	SR-1001	NOVEDAD_CLIENTE_AUSENTE	Intento #2 fallido (Cliente ausente). Situación: Destinatario no se encontraba en la dirección | Obs:  | Estado resultante: NOVEDAD_INTENTO_2	Sebastian Aguiler	2026-12-02 13:59:35
+TRZ	TRZ-9	SR-1001	NOVEDAD_CLIENTE_AUSENTE	Intento #3 fallido (Cliente ausente). Situación: Destinatario no se encontraba en la dirección | Obs:  | Estado resultante: REINTENTOS_AGOTADOS	Sebastian Aguiler	2026-12-02 13:59:39
+TRZ	TRZ-10	SR-1001	REINTENTOS_AGOTADOS	Se alcanzaron los 3 intentos fallidos. Entregas normales bloqueadas; pendiente decisión del cliente (Reenvío o Bodega).	Sistema	2026-12-02 13:59:39
+TRZ	TRZ-11	SR-1001	SOLICITUD_REENVIO	Cliente solicitó reenvío (REE-1) a dirección 'Calle 37#29-37'. Costo adicional aceptado: $9.554	Juan Jose	2026-12-02 14:00:30
+TRZ	TRZ-12	SR-1002	CREACION_GUIA	Envío generado por aprobación de reenvío de guía original SR-1001. Total: $9.554	Juan Jose	2026-12-02 14:00:46
+TRZ	TRZ-13	SR-1001	REENVIO_APROBADO	Administrador aprobó solicitud REE-1. Nueva guía generada: SR-1002	Juan Jose	2026-12-02 14:00:46
+TRZ	TRZ-14	SR-1003	CREACION_GUIA	Solicitud de envío creada por cliente. Total cotizado: $14.665	Sebastian Vasquez	2026-12-02 17:10:33
+TRZ	TRZ-15	SR-1003	ASIGNACION_REPARTIDOR	Asignado al repartidor Sebastian Aguiler [ENT69I]	Administrador	2026-12-02 17:11:01
+TRZ	TRZ-16	SR-1002	ASIGNADO_MANIFIESTO	Agregado al manifiesto MAN-002 (Vehículo WJX45B).	Administrador	2026-12-02 17:32:24
+TRZ	TRZ-17	SR-1004	CREACION_GUIA	Solicitud de envío creada por cliente. Total cotizado: $51.220	Sebastian Vasquez	2026-12-02 17:36:27
+TRZ	TRZ-18	SR-1004	ASIGNACION_REPARTIDOR	Asignado al repartidor Sebastian Aguiler [ENT69I]	Administrador	2026-12-02 17:37:41
+TRZ	TRZ-19	SR-1004	EN_CAMINO	El repartidor inició el desplazamiento hacia destino (Intento #1 de 3).	Sebastian Aguiler	2026-12-02 17:38:47
+TRZ	TRZ-20	SR-1004	NOVEDAD_CLIENTE_AUSENTE	Intento #1 fallido (Cliente ausente). Situación: Destinatario no se encontraba en la dirección | Obs:  | Estado resultante: NOVEDAD_INTENTO_1	Sebastian Aguiler	2026-12-02 17:39:54
+TRZ	TRZ-21	SR-1004	ALERTA_ADMIN_DIRECCION	Notificación urgente al Administrador: Dirección incorrecta en intento #2 (La nomenclatura de la direccion no existe en la zona)	Sebastian Aguiler	2026-12-02 17:41:18
+TRZ	TRZ-22	SR-1004	NOVEDAD_DIRECCION_INCORRECTA	Intento #2 fallido (Dirección incorrecta). Situación: La nomenclatura de la direccion no existe en la zona | Obs: Se intento contactar al cliente sin respuesta | Estado resultante: NOVEDAD_INTENTO_2	Sebastian Aguiler	2026-12-02 17:41:18
+TRZ	TRZ-23	SR-1004	NOVEDAD_CLIENTE_AUSENTE	Intento #3 fallido (Cliente ausente). Situación: Destinatario no se encontraba en la dirección | Obs:  | Estado resultante: REINTENTOS_AGOTADOS	Sebastian Aguiler	2026-12-02 17:42:13
+TRZ	TRZ-24	SR-1004	REINTENTOS_AGOTADOS	Se alcanzaron los 3 intentos fallidos. Entregas normales bloqueadas; pendiente decisión del cliente (Reenvío o Bodega).	Sistema	2026-12-02 17:42:13
+TRZ	TRZ-25	SR-1004	DISPONIBLE_BODEGA	Cliente eligió recogida presencial. Disponible desde 2026-12-02 17:46:42 en Bodega Central ServiRutas — Bogotá D.C. (Cra. 30 # 45-18, Horario L-S 8:00 a 18:00)	Sebastian Vasquez	2026-12-02 17:46:42
+TRZ	TRZ-26	SR-1004	ENTREGADO_EN_BODEGA	Paquete reclamado en bodega el 2026-12-02 17:48:20. Registrado por: Juan Jose (Reclamado por: Sebastian Vasquez CC 1020304050)	Juan Jose	2026-12-02 17:48:20
+TRZ	TRZ-27	SR-1005	CREACION_GUIA	Solicitud de envío creada por cliente. Total cotizado: $10.000	Sebastian Vasquez	2026-12-02 19:39:51
+TRZ	TRZ-28	SR-1005	ASIGNACION_REPARTIDOR	Asignado al repartidor Sebastian Aguiler [ENT69I]	Administrador	2026-12-02 19:43:48
+TRZ	TRZ-29	SR-1001	RETIRADO_MANIFIESTO	Retirado del manifiesto MAN-001. Capacidad del vehículo liberada.	Administrador	2026-12-02 19:44:15
+TRZ	TRZ-30	SR-1005	ASIGNACION_REPARTIDOR	Asignado al repartidor Sebastian Aguiler [ENT69I]	Administrador	2026-12-02 19:44:20
+TRZ	TRZ-31	SR-1005	ASIGNADO_MANIFIESTO	Agregado al manifiesto MAN-001 (Vehículo ENT69I).	Administrador	2026-12-02 19:44:45
+TRZ	TRZ-32	SR-1006	CREACION_GUIA	Solicitud de envío creada por cliente. Total cotizado: $36.190	Sebastian Vasquez	2026-12-02 19:58:11
+TRZ	TRZ-33	SR-1006	ASIGNACION_REPARTIDOR	Asignado al repartidor Sebastian Aguiler [ENT69I]	Administrador	2026-12-02 19:58:32
